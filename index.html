@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Arabic cards">
+<title>Arabic flashcards</title>
+<meta name="claude:search" content="A mobile flashcard app for learning Arabic vocabulary, organised by lesson. Tap a card to flip between Arabic script, transliteration and English, then rate how well you knew it so harder words come back sooner. Spaced-repetition study deck, similar to Anki-style vocabulary cards, with a word list and a paste-in importer.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#1f45b5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#0e1220);--ink:light-dark(#14161c,#eef0f6);--mute:light-dark(#5d6170,#a3a9bb);--line:light-dark(#dcd8ce,#283048);--card:light-dark(#1f45b5,#2a54d1);--card2:light-dark(#fff,#161c30);--acc:#22c3b0;--bad:#e5484d;--hard:#e0892b;--good:#22a06b;--easy:#2a7de1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+.ar{font-family:"Noto Naskh Arabic","Geeza Pro",serif;direction:rtl}
+header{max-width:640px;margin:auto;padding:14px 16px 6px;display:flex;align-items:center;gap:10px}
+header h1{font-size:22px;line-height:1.1;margin:0;flex:1}
+nav{max-width:640px;margin:auto;padding:0 16px;display:flex;gap:6px}
+nav button{flex:1}
+button,select,textarea,input{font:inherit;color:inherit}
+button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{max-width:640px;margin:auto;padding:12px 16px 32px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:0 10px;font-size:16px;flex:1}
+.stats{display:flex;gap:16px;margin:12px 0;color:var(--mute);font-size:14px}
+.stats b{display:block;font-size:24px;color:var(--ink);line-height:1.1}
+#card{position:relative;min-height:min(58vh,440px);border-radius:24px;background:var(--card);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 20px;cursor:pointer;user-select:none;box-shadow:0 18px 40px -20px #1f45b5aa;overflow:hidden}
+#card::before{content:"";position:absolute;inset:0;opacity:.13;background:repeating-conic-gradient(from 45deg,#fff 0 25%,transparent 0 50%) 0 0/44px 44px;mask:linear-gradient(#000,transparent 40%)}
+#card>*{position:relative}
+#front{font-size:clamp(44px,13vw,72px);line-height:1.5}
+#front.en{font-family:inherit;direction:ltr;font-size:clamp(28px,8vw,40px);line-height:1.2;font-weight:700}
+#back{margin-top:18px;border-top:1px solid #ffffff40;padding-top:16px;width:100%}
+#back .tr{font-size:20px;font-style:italic;opacity:.9}
+#back .en{font-size:24px;font-weight:700}
+#back .big{font-size:clamp(38px,11vw,60px);line-height:1.5}
+#back .note{font-size:15px;opacity:.8;margin-top:6px}
+.tag{position:absolute;top:14px;left:16px;font-size:13px;opacity:.8}
+.hint{position:absolute;bottom:14px;font-size:13px;opacity:.75}
+#say{position:absolute;top:8px;right:8px;border-color:#ffffff55;color:#fff;font-size:14px}
+.rate{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.rate button{color:#fff;border:0;font-weight:700;line-height:1.15;padding:6px}
+.rate small{display:block;font-weight:400;font-size:13px;opacity:.85}
+.done{text-align:center;padding:40px 10px}
+.done h2{font-size:32px;line-height:1.1;margin:0 0 8px}
+.list{list-style:none;padding:0;margin:12px 0}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list .ar{font-size:26px;grid-row:span 2;text-align:end;order:2;align-self:center}
+.list .m{color:var(--mute);font-size:14px}
+.lvl{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px}
+textarea{width:100%;min-height:180px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:12px;font-size:16px}
+input{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:0 12px;font-size:16px;flex:1}
+.primary{background:var(--card);color:#fff;border-color:var(--card);font-weight:700}
+.small{font-size:13px;color:var(--mute)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){#card{transition:transform .15s}#card:active{transform:scale(.985)}}
+</style>
+</head>
+<body>
+<header><h1>Arabic flashcards</h1></header>
+<nav>
+  <button id="tStudy" aria-pressed="true">Study</button>
+  <button id="tList" aria-pressed="false">Words</button>
+  <button id="tAdd" aria-pressed="false">Add</button>
+</nav>
+<main>
+  <section id="vStudy">
+    <div class="row">
+      <select id="lesson" aria-label="Lesson"></select>
+      <select id="dir" aria-label="Direction">
+        <option value="ae">Arabic → English</option>
+        <option value="ea">English → Arabic</option>
+        <option value="mix">Mixed</option>
+      </select>
+    </div>
+    <div class="stats"><div><b id="sDue">0</b>due</div><div><b id="sNew">0</b>new</div><div><b id="sKnown">0</b>learned</div><div><b id="sAll">0</b>total</div></div>
+    <div id="cardWrap">
+      <div id="card" role="button" tabindex="0" aria-label="Flashcard, tap to flip">
+        <span class="tag" id="tag"></span>
+        <button id="say" type="button" hidden>Play ▸</button>
+        <div id="front" class="ar"></div>
+        <div id="back" hidden></div>
+        <span class="hint" id="hint">Tap to flip</span>
+      </div>
+      <div class="rate" id="rate" hidden>
+        <button data-r="0" style="background:var(--bad)">Again<small id="i0"></small></button>
+        <button data-r="1" style="background:var(--hard)">Hard<small id="i1"></small></button>
+        <button data-r="2" style="background:var(--good)">Good<small id="i2"></small></button>
+        <button data-r="3" style="background:var(--easy)">Easy<small id="i3"></small></button>
+      </div>
+    </div>
+    <div class="done" id="done" hidden>
+      <h2>All caught up</h2>
+      <p class="small" id="doneNext"></p>
+      <button class="primary" id="more">Practise anyway</button>
+    </div>
+    <p class="small" id="sampleNote">These starter words are a sample.</p>
+  </section>
+
+  <section id="vList" hidden>
+    <div class="row"><input id="q" placeholder="Search Arabic or English" aria-label="Search"></div>
+    <ul class="list" id="words"></ul>
+  </section>
+
+  <section id="vAdd" hidden>
+    <p>Paste words from a lesson, one per line: <b>Arabic ; transliteration ; English</b>. A fourth part adds a note.</p>
+    <div class="row" style="margin-bottom:8px"><input id="newLesson" placeholder="Lesson name, e.g. Lesson 5 · Food" aria-label="Lesson name"></div>
+    <textarea id="paste" class="ar" style="direction:auto;font-family:inherit" placeholder="قَهْوة ; qahwa ; coffee"></textarea>
+    <div class="row" style="margin-top:8px"><button class="primary" id="addBtn">Add cards</button><span class="small" id="addMsg"></span></div>
+    <h3 style="margin-top:28px">Your added cards</h3>
+    <ul class="list" id="mine"></ul>
+    <h3 style="margin-top:28px">Backup</h3>
+    <p class="small">Your progress is stored on this phone only. Save a backup now and then, or to move to a new phone.</p>
+    <div class="row"><button id="exp">Save backup</button><label class="small" style="display:flex;align-items:center;gap:8px">Restore <input type="file" id="imp" accept="application/json,.json" style="min-height:0;border:0;padding:0;background:none"></label></div>
+    <p class="small" id="bkMsg"></p>
+  </section>
+</main>
+
+<script id="deck" type="application/json">
+[
+{"id": "p1-1", "l": "Lesson 1 · Greetings & introductions", "ar": "هلا والله", "tr": "hala wallah", "en": "hello (warm)"},
+{"id": "p1-2", "l": "Lesson 1 · Greetings & introductions", "ar": "أهلين", "tr": "ahleen", "en": "hi / hello (also a reply)"},
+{"id": "p1-3", "l": "Lesson 1 · Greetings & introductions", "ar": "أهلًا وسهلًا", "tr": "ahlan wa sahlan", "en": "hello, welcome"},
+{"id": "p1-4", "l": "Lesson 1 · Greetings & introductions", "ar": "هلا فيك", "tr": "hala feek", "en": "hello to you too (reply)"},
+{"id": "p1-5", "l": "Lesson 1 · Greetings & introductions", "ar": "كيف حالَك؟", "tr": "keef halak?", "en": "how are you? (to a man)"},
+{"id": "p1-6", "l": "Lesson 1 · Greetings & introductions", "ar": "كيف حالِك؟", "tr": "keef halik?", "en": "how are you? (to a woman)"},
+{"id": "p1-7", "l": "Lesson 1 · Greetings & introductions", "ar": "بخير", "tr": "bkheer", "en": "fine, well"},
+{"id": "p1-8", "l": "Lesson 1 · Greetings & introductions", "ar": "تمام", "tr": "tamaam", "en": "fine, all good"},
+{"id": "p1-9", "l": "Lesson 1 · Greetings & introductions", "ar": "كويِّس / كويِّسة", "tr": "kwayyis / kwaysa", "en": "good (m / f)", "n": "Tutor wrote KWYS, KWAYSH"},
+{"id": "p1-10", "l": "Lesson 1 · Greetings & introductions", "ar": "طيِّب / طيِّبة", "tr": "tayyib / tayyba", "en": "good, fine (m / f)"},
+{"id": "p1-11", "l": "Lesson 1 · Greetings & introductions", "ar": "الحمد لله", "tr": "alhamdulillah", "en": "thank God (I'm well)"},
+{"id": "p1-12", "l": "Lesson 1 · Greetings & introductions", "ar": "ماشي الحال", "tr": "mashi al-haal", "en": "things are going okay"},
+{"id": "p1-13", "l": "Lesson 1 · Greetings & introductions", "ar": "زين / زينة", "tr": "zain / zaina", "en": "good (m / f)"},
+{"id": "p1-14", "l": "Lesson 1 · Greetings & introductions", "ar": "إيش اسمَك؟", "tr": "eish ismak?", "en": "what's your name? (to a man)", "n": "To a woman: eish ismik?"},
+{"id": "p1-15", "l": "Lesson 1 · Greetings & introductions", "ar": "وش اسمَك؟", "tr": "wash ismak?", "en": "what's your name? (Gulf)", "n": "To a woman: wash ismik?"},
+{"id": "p1-16", "l": "Lesson 1 · Greetings & introductions", "ar": "اسمي ريم", "tr": "ismi Reem", "en": "my name is Reem"},
+{"id": "p1-17", "l": "Lesson 1 · Greetings & introductions", "ar": "كم عمرَك؟", "tr": "kam umrak?", "en": "how old are you? (to a man)", "n": "To a woman: kam umrik?"},
+{"id": "p1-18", "l": "Lesson 1 · Greetings & introductions", "ar": "عمري عشرين", "tr": "umri ashreen", "en": "I am 20 years old"},
+{"id": "p2-1", "l": "Lesson 2 · Where are you from?", "ar": "من وين إنت؟", "tr": "min wein ent?", "en": "where are you from? (to a man)", "n": "To a woman: min wein enti?"},
+{"id": "p2-2", "l": "Lesson 2 · Where are you from?", "ar": "أنا من السعودية", "tr": "ana min al-saudiya", "en": "I'm from Saudi Arabia", "n": "Tutor wrote AL SAUDI"},
+{"id": "p2-3", "l": "Lesson 2 · Where are you from?", "ar": "أنا من روسيا", "tr": "ana min roosia", "en": "I'm from Russia"},
+{"id": "p2-4", "l": "Lesson 2 · Where are you from?", "ar": "أنا روسي / روسية", "tr": "ana roosi / roosiya", "en": "I'm Russian (m / f)"},
+{"id": "p2-5", "l": "Lesson 2 · Where are you from?", "ar": "وين عايش؟", "tr": "wein aaysh?", "en": "where do you live? (to a man)", "n": "To a woman: wein aaysha?"},
+{"id": "p2-6", "l": "Lesson 2 · Where are you from?", "ar": "وين ساكن؟", "tr": "wein sakin?", "en": "where do you live? (to a man)", "n": "To a woman: wein sakina?"},
+{"id": "p2-7", "l": "Lesson 2 · Where are you from?", "ar": "عايش في الدمام", "tr": "aaysh fi al-dmaam", "en": "I live in Dammam (m)", "n": "Woman: aaysha fi al-dmaam"},
+{"id": "p2-8", "l": "Lesson 2 · Where are you from?", "ar": "ساكن في الدمام", "tr": "sakin fi al-dmaam", "en": "I live in Dammam (m)", "n": "Woman: sakina fi al-dmaam"},
+{"id": "p2-9", "l": "Lesson 2 · Where are you from?", "ar": "وين تشتغل؟", "tr": "wein tishtagel?", "en": "where do you work? (to a man)"},
+{"id": "p2-10", "l": "Lesson 2 · Where are you from?", "ar": "وين تشتغلين؟", "tr": "wein tishtagleen?", "en": "where do you work? (to a woman)"},
+{"id": "p2-11", "l": "Lesson 2 · Where are you from?", "ar": "أنا أشتغل في …", "tr": "ana ashtagel fi …", "en": "I work at …", "n": "Guess: the end of this line was hidden in the screenshot"},
+{"id": "p3-1", "l": "Lesson 3 · I, you & drinks", "ar": "أنا", "tr": "ana", "en": "I"},
+{"id": "p3-2", "l": "Lesson 3 · I, you & drinks", "ar": "إنت", "tr": "ent", "en": "you (man)"},
+{"id": "p3-3", "l": "Lesson 3 · I, you & drinks", "ar": "إنتي", "tr": "enti", "en": "you (woman)"},
+{"id": "p3-4", "l": "Lesson 3 · I, you & drinks", "ar": "إنتو / إنتم", "tr": "ento / entum", "en": "you (plural)"},
+{"id": "p3-5", "l": "Lesson 3 · I, you & drinks", "ar": "مرّة / كثير", "tr": "mra / kteer", "en": "a lot, very"},
+{"id": "p3-6", "l": "Lesson 3 · I, you & drinks", "ar": "أنا أشرب ماي", "tr": "ana ashrab mai", "en": "I drink water", "n": "Also moya (مويه)"},
+{"id": "p3-7", "l": "Lesson 3 · I, you & drinks", "ar": "إنت تشرب شاي", "tr": "ent tashrab shay", "en": "you (m) drink tea"},
+{"id": "p3-8", "l": "Lesson 3 · I, you & drinks", "ar": "إنتي تشربين قهوة", "tr": "enti tashrabeen qahwa", "en": "you (f) drink coffee"},
+{"id": "p3-9", "l": "Lesson 3 · I, you & drinks", "ar": "إنتو تشربون حليب", "tr": "ento tashraboon haleeb", "en": "you (pl) drink milk"},
+{"id": "p3-10", "l": "Lesson 3 · I, you & drinks", "ar": "ماي / مويه", "tr": "mai / moya", "en": "water"},
+{"id": "p3-11", "l": "Lesson 3 · I, you & drinks", "ar": "شاي", "tr": "shay", "en": "tea"},
+{"id": "p3-12", "l": "Lesson 3 · I, you & drinks", "ar": "قهوة", "tr": "qahwa", "en": "coffee"},
+{"id": "p3-13", "l": "Lesson 3 · I, you & drinks", "ar": "حليب", "tr": "haleeb", "en": "milk"},
+{"id": "p4-1", "l": "Lesson 4 · Food, eating, liking", "ar": "أنا أبي", "tr": "ana abi", "en": "I want", "n": "Guess: this line was hidden behind the video"},
+{"id": "p4-2", "l": "Lesson 4 · Food, eating, liking", "ar": "إنت تبي", "tr": "ent tabi", "en": "you (m) want", "n": "Guess: hidden in the screenshot"},
+{"id": "p4-3", "l": "Lesson 4 · Food, eating, liking", "ar": "إنتي تبين", "tr": "enti tabeen", "en": "you (f) want"},
+{"id": "p4-4", "l": "Lesson 4 · Food, eating, liking", "ar": "إنتو تبون", "tr": "ento taboon", "en": "you (pl) want"},
+{"id": "p4-5", "l": "Lesson 4 · Food, eating, liking", "ar": "أكل", "tr": "akel", "en": "food"},
+{"id": "p4-6", "l": "Lesson 4 · Food, eating, liking", "ar": "دجاج", "tr": "dajaj", "en": "chicken"},
+{"id": "p4-7", "l": "Lesson 4 · Food, eating, liking", "ar": "لحم", "tr": "lahm", "en": "meat"},
+{"id": "p4-8", "l": "Lesson 4 · Food, eating, liking", "ar": "خبز", "tr": "khubz", "en": "bread"},
+{"id": "p4-9", "l": "Lesson 4 · Food, eating, liking", "ar": "رز", "tr": "ruz", "en": "rice"},
+{"id": "p4-10", "l": "Lesson 4 · Food, eating, liking", "ar": "فواكه", "tr": "fawakeh", "en": "fruits"},
+{"id": "p4-11", "l": "Lesson 4 · Food, eating, liking", "ar": "أنا آكل", "tr": "ana aakel", "en": "I eat", "n": "Tutor also wrote akul"},
+{"id": "p4-12", "l": "Lesson 4 · Food, eating, liking", "ar": "إنت تاكل", "tr": "ent takul", "en": "you (m) eat"},
+{"id": "p4-13", "l": "Lesson 4 · Food, eating, liking", "ar": "إنتي تاكلين", "tr": "enti takuleen", "en": "you (f) eat"},
+{"id": "p4-14", "l": "Lesson 4 · Food, eating, liking", "ar": "إنتو تاكلون", "tr": "ento takloon", "en": "you (pl) eat"},
+{"id": "p4-15", "l": "Lesson 4 · Food, eating, liking", "ar": "أنا أحب", "tr": "ana aheeb", "en": "I love / I like"},
+{"id": "p4-16", "l": "Lesson 4 · Food, eating, liking", "ar": "إنت تحب", "tr": "ent taheeb", "en": "you (m) love / like"},
+{"id": "p4-17", "l": "Lesson 4 · Food, eating, liking", "ar": "إنتي تحبين", "tr": "enti thbeen", "en": "you (f) love / like"},
+{"id": "p4-18", "l": "Lesson 4 · Food, eating, liking", "ar": "إنتو تحبون", "tr": "ento teboon", "en": "you (pl) love / like"},
+{"id": "p5-1", "l": "Lesson 5 · Going places", "ar": "أنا أروح الجامعة", "tr": "ana arooh al-jamaa", "en": "I go to university"},
+{"id": "p5-2", "l": "Lesson 5 · Going places", "ar": "إنت تروح الجامعة", "tr": "ent tarooh al-jamaa", "en": "you (m) go to university"},
+{"id": "p5-3", "l": "Lesson 5 · Going places", "ar": "إنتي تروحين الجامعة", "tr": "enti tarooheen al-jamaa", "en": "you (f) go to university"},
+{"id": "p5-4", "l": "Lesson 5 · Going places", "ar": "إنتو تروحون الجامعة", "tr": "ento taroohon al-jamaa", "en": "you (pl) go to university"},
+{"id": "p5-5", "l": "Lesson 5 · Going places", "ar": "الجامعة", "tr": "al-jamaa", "en": "university"},
+{"id": "p5-6", "l": "Lesson 5 · Going places", "ar": "السوق", "tr": "al-soog", "en": "market"},
+{"id": "p5-7", "l": "Lesson 5 · Going places", "ar": "بقالة", "tr": "bagala", "en": "grocery shop, small market"},
+{"id": "p5-8", "l": "Lesson 5 · Going places", "ar": "مدرسة", "tr": "madrasa", "en": "school"},
+{"id": "p5-9", "l": "Lesson 5 · Going places", "ar": "شغل", "tr": "shogul", "en": "work"},
+{"id": "p5-10", "l": "Lesson 5 · Going places", "ar": "دوام", "tr": "dawam", "en": "work hours, shift"},
+{"id": "p5-11", "l": "Lesson 5 · Going places", "ar": "النادي", "tr": "al-naadi", "en": "gym, club"},
+{"id": "p5-12", "l": "Lesson 5 · Going places", "ar": "مطعم", "tr": "mataam", "en": "restaurant"},
+{"id": "p5-13", "l": "Lesson 5 · Going places", "ar": "المستشفى", "tr": "al-mustashfa", "en": "hospital", "n": "Partly hidden in the screenshot"},
+{"id": "p5-14", "l": "Lesson 5 · Going places", "ar": "بعد", "tr": "baad", "en": "after"},
+{"id": "p5-15", "l": "Lesson 5 · Going places", "ar": "كل يوم", "tr": "kul youm", "en": "every day"},
+{"id": "p5-16", "l": "Lesson 5 · Going places", "ar": "أنا أروح المدرسة كل يوم", "tr": "ana arooh al-madrasa kul youm", "en": "I go to school every day"},
+{"id": "p5-17", "l": "Lesson 5 · Going places", "ar": "أنا أروح النادي بعد الدوام", "tr": "ana arooh al-naadi baad al-dawaam", "en": "I go to the gym after work"},
+{"id": "p5-18", "l": "Lesson 5 · Going places", "ar": "تروح المطعم كل ويكند؟", "tr": "tarooh al-mataam kul weekend?", "en": "do you go to a restaurant every weekend?"},
+{"id": "p6-1", "l": "Lesson 6 · Study, cook, work", "ar": "أنا أدرس كل يوم", "tr": "ana adrus kul youm", "en": "I study every day"},
+{"id": "p6-2", "l": "Lesson 6 · Study, cook, work", "ar": "إنت تدرس كل ويكند", "tr": "ent tadrus kul weekend", "en": "you (m) study every weekend"},
+{"id": "p6-3", "l": "Lesson 6 · Study, cook, work", "ar": "إنتي تدرسين عربي مرّة", "tr": "enti tadruseen arabi mra", "en": "you (f) study Arabic a lot", "n": "Also: kteer"},
+{"id": "p6-4", "l": "Lesson 6 · Study, cook, work", "ar": "إنتو تدرسون إنجليزي كل ويكند", "tr": "ento tadruson englizi kul weekend", "en": "you (pl) study English every weekend"},
+{"id": "p6-5", "l": "Lesson 6 · Study, cook, work", "ar": "أنا أدرس طب", "tr": "ana adrus teeb", "en": "I study medicine"},
+{"id": "p6-6", "l": "Lesson 6 · Study, cook, work", "ar": "سوا / مع بعض", "tr": "swa / maa baad", "en": "together"},
+{"id": "p6-7", "l": "Lesson 6 · Study, cook, work", "ar": "إنتو تدرسون سوا", "tr": "ento tadroson swa", "en": "you (pl) study together"},
+{"id": "p6-8", "l": "Lesson 6 · Study, cook, work", "ar": "أنا أطبخ العشا", "tr": "ana atbookh al-aasha", "en": "I cook dinner"},
+{"id": "p6-9", "l": "Lesson 6 · Study, cook, work", "ar": "إنت تطبخ رز", "tr": "ent tatbookh ruz", "en": "you (m) cook rice"},
+{"id": "p6-10", "l": "Lesson 6 · Study, cook, work", "ar": "إنتي تطبخين رز مع دجاج", "tr": "enti tatbokheen ruz maa dajaj", "en": "you (f) cook rice with chicken"},
+{"id": "p6-11", "l": "Lesson 6 · Study, cook, work", "ar": "إنتو تطبخون مع بعض", "tr": "ento tatbokhon maa baad", "en": "you (pl) cook together"},
+{"id": "p6-12", "l": "Lesson 6 · Study, cook, work", "ar": "أنا أطبخ الغدا كل يوم", "tr": "ana atbookh al-ghada kul youm", "en": "I cook lunch every day"},
+{"id": "p6-13", "l": "Lesson 6 · Study, cook, work", "ar": "العشا", "tr": "al-aasha", "en": "dinner"},
+{"id": "p6-14", "l": "Lesson 6 · Study, cook, work", "ar": "الغدا", "tr": "al-ghada", "en": "lunch"},
+{"id": "p6-15", "l": "Lesson 6 · Study, cook, work", "ar": "فطور", "tr": "fattor", "en": "breakfast"},
+{"id": "p6-16", "l": "Lesson 6 · Study, cook, work", "ar": "أنا أشتغل من البيت", "tr": "ana ashtagel min al-beet", "en": "I work from home"},
+{"id": "p6-17", "l": "Lesson 6 · Study, cook, work", "ar": "إنت تشتغل اليوم", "tr": "ent tshtagel al-youm", "en": "you (m) work today"},
+{"id": "p6-18", "l": "Lesson 6 · Study, cook, work", "ar": "إنتي تشتغلين كثير", "tr": "enti tshtagleen kteer", "en": "you (f) work a lot", "n": "Also: mra"},
+{"id": "p6-19", "l": "Lesson 6 · Study, cook, work", "ar": "إنتو تشتغلون هنا؟", "tr": "ento tashtaglon hena?", "en": "do you (pl) work here?"},
+{"id": "p6-20", "l": "Lesson 6 · Study, cook, work", "ar": "البيت", "tr": "al-beet", "en": "home, the house"},
+{"id": "p6-21", "l": "Lesson 6 · Study, cook, work", "ar": "بدري", "tr": "badri", "en": "early"},
+{"id": "p6-22", "l": "Lesson 6 · Study, cook, work", "ar": "متأخر", "tr": "mutakher", "en": "late"},
+{"id": "p6-23", "l": "Lesson 6 · Study, cook, work", "ar": "عصير برتقال", "tr": "aseer bortgal", "en": "orange juice"},
+{"id": "p7-1", "l": "Lesson 7 · He, she, we, they", "ar": "هي", "tr": "heya", "en": "she"},
+{"id": "p7-2", "l": "Lesson 7 · He, she, we, they", "ar": "هو", "tr": "howa", "en": "he"},
+{"id": "p7-3", "l": "Lesson 7 · He, she, we, they", "ar": "إحنا", "tr": "ehna", "en": "we"},
+{"id": "p7-4", "l": "Lesson 7 · He, she, we, they", "ar": "هم", "tr": "hum", "en": "they"},
+{"id": "p7-5", "l": "Lesson 7 · He, she, we, they", "ar": "هي تشرب قهوة", "tr": "heya tsherab qahwa", "en": "she drinks coffee"},
+{"id": "p7-6", "l": "Lesson 7 · He, she, we, they", "ar": "هو يشرب قهوة", "tr": "howa yshrab qahwa", "en": "he drinks coffee"},
+{"id": "p7-7", "l": "Lesson 7 · He, she, we, they", "ar": "إحنا نشرب قهوة", "tr": "ehna nshrab qahwa", "en": "we drink coffee"},
+{"id": "p7-8", "l": "Lesson 7 · He, she, we, they", "ar": "هم يشربون قهوة", "tr": "hum yshraboon qahwa", "en": "they drink coffee"},
+{"id": "p7-9", "l": "Lesson 7 · He, she, we, they", "ar": "هي تاكل دجاج", "tr": "heya takul dajaj", "en": "she eats chicken"},
+{"id": "p7-10", "l": "Lesson 7 · He, she, we, they", "ar": "هو ياكل لحم", "tr": "howa yakul lahm", "en": "he eats meat"},
+{"id": "p7-11", "l": "Lesson 7 · He, she, we, they", "ar": "إحنا ناكل خبز مع بعض", "tr": "ehna nakul khubz maa baad", "en": "we eat bread together"},
+{"id": "p7-12", "l": "Lesson 7 · He, she, we, they", "ar": "هم يحبون ياكلون رز كل يوم", "tr": "hum yahboon yakloon ruz kul youm", "en": "they like to eat rice every day"},
+{"id": "p7-13", "l": "Lesson 7 · He, she, we, they", "ar": "هي تروح المدرسة كل يوم", "tr": "heya trooh al-madrasa kul youm", "en": "she goes to school every day"},
+{"id": "p7-14", "l": "Lesson 7 · He, she, we, they", "ar": "هو يروح النادي بعد الشغل", "tr": "howa yrooh al-nadi baad al-shugul", "en": "he goes to the gym after work"},
+{"id": "p7-15", "l": "Lesson 7 · He, she, we, they", "ar": "إحنا نروح البقالة مع بعض", "tr": "ehna narooh al-bagala maa baad", "en": "we go to the market together"},
+{"id": "p7-16", "l": "Lesson 7 · He, she, we, they", "ar": "هم يروحون المطعم كل جمعة", "tr": "hum yroohoon al-mataam kul jumaa", "en": "they go to a restaurant every Friday", "n": "Guess: the verb was partly hidden. Also: kul youm jumaa"},
+{"id": "p7-17", "l": "Lesson 7 · He, she, we, they", "ar": "جمعة", "tr": "jumaa", "en": "Friday"},
+{"id": "p8-1", "l": "Lesson 8 · Preparing & shopping", "ar": "أنا أجهّز الفطور كل صباح", "tr": "ana ajahez fotor kul sabah", "en": "I prepare breakfast every morning"},
+{"id": "p8-2", "l": "Lesson 8 · Preparing & shopping", "ar": "إنت تجهّز الغدا كل يوم", "tr": "ent tjahez al-gada kul youm", "en": "you (m) prepare lunch every day"},
+{"id": "p8-3", "l": "Lesson 8 · Preparing & shopping", "ar": "إنتي تجهّزين الشنطة للسفر", "tr": "enti tejahezeen al-shanta lil-safar", "en": "you (f) pack the bag for travelling"},
+{"id": "p8-4", "l": "Lesson 8 · Preparing & shopping", "ar": "إنتو تجهّزون", "tr": "ento tejahzon", "en": "you (pl) prepare"},
+{"id": "p8-5", "l": "Lesson 8 · Preparing & shopping", "ar": "هي تجهّز", "tr": "heya tjahez", "en": "she prepares"},
+{"id": "p8-6", "l": "Lesson 8 · Preparing & shopping", "ar": "هو يجهّز", "tr": "howa yjahez", "en": "he prepares"},
+{"id": "p8-7", "l": "Lesson 8 · Preparing & shopping", "ar": "إحنا نجهّز", "tr": "ehna nejahez", "en": "we prepare"},
+{"id": "p8-8", "l": "Lesson 8 · Preparing & shopping", "ar": "هم يجهّزون", "tr": "hum yjahzoon", "en": "they prepare"},
+{"id": "p8-9", "l": "Lesson 8 · Preparing & shopping", "ar": "أنا أشتري أغراضي من البقالة", "tr": "ana ashtari agradi men al-bagala", "en": "I buy my things from the market"},
+{"id": "p8-10", "l": "Lesson 8 · Preparing & shopping", "ar": "صباح", "tr": "sabah", "en": "morning"},
+{"id": "p8-11", "l": "Lesson 8 · Preparing & shopping", "ar": "شنطة", "tr": "shanta", "en": "bag"},
+{"id": "p8-12", "l": "Lesson 8 · Preparing & shopping", "ar": "سفر", "tr": "safar", "en": "travel"},
+{"id": "p8-13", "l": "Lesson 8 · Preparing & shopping", "ar": "أغراض", "tr": "agrad", "en": "things, stuff"},
+{"id": "p8-14", "l": "Lesson 8 · Preparing & shopping", "ar": "أشتري", "tr": "ashtari", "en": "I buy"}
+]
+</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=864e5, LS='arcards.v1';
+const base=JSON.parse($('deck').textContent);
+let mine=[], prog={}, extra=false, cur=null, flipped=false, side='ae';
+try{const s=JSON.parse(localStorage.getItem(LS)||'{}');prog=s.prog||{};mine=s.mine||[]}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({prog,mine}))}catch(e){}};
+const all=()=>base.concat(mine);
+$('sampleNote').hidden=!base.every(c=>c.l.startsWith('Sample'));
+
+function lessons(){
+  const ls=[...new Set(all().map(c=>c.l))];
+  const sel=$('lesson'),v=sel.value;
+  sel.innerHTML='<option value="">All lessons</option>'+ls.map(l=>`<option>${esc(l)}</option>`).join('');
+  if(ls.includes(v))sel.value=v;
+}
+const inLesson=()=>{const l=$('lesson').value;return all().filter(c=>!l||c.l===l)};
+const p=c=>prog[c.id]||{box:0,due:0,seen:0};
+function counts(){
+  const cs=inLesson(),now=Date.now();
+  const nw=cs.filter(c=>!prog[c.id]).length,due=cs.filter(c=>prog[c.id]&&p(c).due<=now).length,kn=cs.filter(c=>p(c).box>=3).length;
+  $('sDue').textContent=due;$('sNew').textContent=nw;$('sKnown').textContent=kn;$('sAll').textContent=cs.length;
+}
+const IV=[0,1,3,7,16,35,80,180];
+function next(c,r){
+  const o=p(c);let box=o.box;
+  if(r===0)box=0;else if(r===1)box=Math.max(1,box);else if(r===2)box=box+1;else box=box+2;
+  box=Math.min(box,IV.length-1);
+  const due=r===0?Date.now()+60e3:Date.now()+(r===1?Math.max(.5,IV[box]*.5):IV[box])*DAY;
+  return{box,due,seen:o.seen+1};
+}
+const human=ms=>{const d=(ms-Date.now())/DAY;return d<.01?'now':d<1?Math.round(d*24)+'h':Math.round(d)+'d'};
+function pick(){
+  const cs=inLesson(),now=Date.now();
+  let due=cs.filter(c=>prog[c.id]&&p(c).due<=now).sort((a,b)=>p(a).due-p(b).due);
+  if(due.length)return due[0];
+  const nw=cs.filter(c=>!prog[c.id]);
+  if(nw.length)return nw[0];
+  if(extra&&cs.length){const s=cs.slice().sort((a,b)=>p(a).due-p(b).due);return s[Math.random()*Math.min(5,s.length)|0]}
+  return null;
+}
+function show(){
+  counts();cur=pick();flipped=false;
+  $('cardWrap').hidden=!cur;$('done').hidden=!!cur;
+  if(!cur){const cs=inLesson().filter(c=>prog[c.id]);const n=cs.length?Math.min(...cs.map(c=>p(c).due)):0;$('doneNext').textContent=n?'Next card is due in '+human(n)+'.':'Add some words to begin.';$('more').hidden=!inLesson().length;return}
+  const d=$('dir').value;side=d==='mix'?(Math.random()<.5?'ae':'ea'):d;
+  $('tag').textContent=cur.l.replace(/^Lesson /,'')+(prog[cur.id]?'':' · new');
+  const f=$('front');f.className=side==='ae'?'ar':'en';f.textContent=side==='ae'?cur.ar:cur.en;
+  $('back').hidden=true;$('rate').hidden=true;$('hint').hidden=false;
+  $('say').hidden=!(voice&&side==='ae');
+}
+function flip(){
+  if(!cur)return;flipped=!flipped;
+  const b=$('back');
+  if(flipped){
+    b.innerHTML=(side==='ae'?`<div class="en">${esc(cur.en)}</div><div class="tr">${esc(cur.tr)}</div>`:`<div class="big ar">${esc(cur.ar)}</div><div class="tr">${esc(cur.tr)}</div>`)+(cur.n?`<div class="note">${esc(cur.n)}</div>`:'');
+    [0,1,2,3].forEach(r=>$('i'+r).textContent=human(next(cur,r).due));
+    $('say').hidden=!voice;
+  }
+  b.hidden=!flipped;$('rate').hidden=!flipped;$('hint').hidden=flipped;
+}
+async function rate(r){
+  if(!cur||!flipped)return;
+  const id=cur.id;prog[id]=next(cur,r);saveLocal();
+  show();
+}
+$('card').addEventListener('click',e=>{if(e.target.id!=='say')flip()});
+$('card').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}});
+document.addEventListener('keydown',e=>{if(!$('vStudy').hidden&&flipped&&'1234'.includes(e.key)&&e.target.tagName!=='INPUT'&&e.target.tagName!=='TEXTAREA')rate(+e.key-1)});
+$('rate').addEventListener('click',e=>{const b=e.target.closest('button');if(b)rate(+b.dataset.r)});
+$('lesson').onchange=()=>{extra=false;show();list()};
+$('dir').onchange=show;
+$('more').onclick=()=>{extra=true;show()};
+
+let voice=null;
+function pickVoice(){try{voice=speechSynthesis.getVoices().find(v=>/^ar/i.test(v.lang))||null}catch(e){voice=null}if(cur&&!flipped)$('say').hidden=!(voice&&side==='ae')}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+$('say').onclick=e=>{e.stopPropagation();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(cur.ar);u.voice=voice;u.lang=voice.lang;u.rate=.8;speechSynthesis.speak(u)}catch(err){}};
+
+const dot=c=>{const b=p(c).box;return `<span class="lvl" style="background:${!prog[c.id]?'var(--line)':b>=3?'var(--good)':b>=1?'var(--hard)':'var(--bad)'}"></span>`};
+function list(){
+  const q=$('q').value.trim().toLowerCase();
+  const cs=inLesson().filter(c=>!q||(c.ar+c.tr+c.en).toLowerCase().includes(q));
+  $('words').innerHTML=cs.map(c=>`<li><span>${dot(c)}<b>${esc(c.en)}</b></span><span class="ar">${esc(c.ar)}</span><span class="m">${esc(c.tr)} · ${esc(c.l)}</span></li>`).join('')||'<li class="small">No words found.</li>';
+  $('mine').innerHTML=mine.map(c=>`<li><span><b>${esc(c.en)}</b></span><span class="ar">${esc(c.ar)}</span><span class="m">${esc(c.tr)} · ${esc(c.l)} · <button data-del="${esc(c.id)}" style="min-height:32px;font-size:13px">Remove</button></span></li>`).join('')||'<li class="small">Nothing added yet.</li>';
+}
+$('q').oninput=list;
+$('mine').addEventListener('click',async e=>{const id=e.target.dataset?.del;if(!id)return;mine=mine.filter(c=>c.id!==id);saveLocal();lessons();list();show()});
+$('addBtn').onclick=async()=>{
+  const l=$('newLesson').value.trim()||'My words';
+  const rows=$('paste').value.split('\n').map(s=>s.split(/\s*[;|\t]\s*/).map(x=>x.trim())).filter(r=>r[0]&&r.length>=2);
+  const add=rows.map(r=>{const c={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),l,ar:r[0],tr:r.length>=3?r[1]:'',en:r.length>=3?r[2]:r[1]};if(r[3])c.n=r[3];return c});
+  if(!add.length){$('addMsg').textContent='Nothing to add: use Arabic ; transliteration ; English on each line.';return}
+  mine=mine.concat(add);saveLocal();
+  $('paste').value='';$('addMsg').textContent=add.length+' cards added to '+l+'.';lessons();list();show();
+};
+
+const tabs={tStudy:'vStudy',tList:'vList',tAdd:'vAdd'};
+for(const t in tabs)$(t).onclick=()=>{for(const u in tabs){$(u).setAttribute('aria-pressed',u===t);$(tabs[u]).hidden=u!==t}if(t!=='tStudy')list();else show()};
+
+lessons();show();list();
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('exp').onclick=()=>{const blob=new Blob([JSON.stringify({prog,mine})],{type:'application/json'});const u=URL.createObjectURL(blob);const x=document.createElement('a');x.href=u;x.download='arabic-cards-backup.json';x.click();setTimeout(()=>URL.revokeObjectURL(u),5e3)};
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());const ids=new Set(mine.map(c=>c.id));(d.mine||[]).forEach(c=>{if(c&&c.id&&!ids.has(c.id))mine.push(c)});for(const id in d.prog||{}){const v=d.prog[id],o=prog[id];if(!o||v.seen>=o.seen)prog[id]=v}saveLocal();lessons();list();show();$('bkMsg').textContent='Backup restored.'}catch(err){$('bkMsg').textContent='That file is not a backup from this app.'}e.target.value=''};
+}
+</script>
+</body>
+</html>
