@@ -335,7 +335,7 @@ $('dir').onchange=show;
 $('more').onclick=()=>{extra=true;show()};
 
 let voice=null;
-function pickVoice(){try{voice=speechSynthesis.getVoices().find(v=>/^ar/i.test(v.lang))||null}catch(e){voice=null}if(cur&&!flipped)$('say').hidden=!(voice&&side==='ae')}
+function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang)),sc=v=>(/ar[-_]SA/i.test(v.lang)?4:0)+(/premium|enhanced/i.test(v.name+v.voiceURI)?2:0);voice=vs.sort((a,b)=>sc(b)-sc(a))[0]||null}catch(e){voice=null}if(cur&&!flipped)$('say').hidden=!(voice&&side==='ae')}
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
 $('say').onclick=e=>{e.stopPropagation();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(cur.ar);u.voice=voice;u.lang=voice.lang;u.rate=.8;speechSynthesis.speak(u)}catch(err){}};
 
