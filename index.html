@@ -35,6 +35,8 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 #card::before{content:"";position:absolute;inset:0;opacity:.13;background:repeating-conic-gradient(from 45deg,#fff 0 25%,transparent 0 50%) 0 0/44px 44px;mask:linear-gradient(#000,transparent 40%)}
 #card>*{position:relative}
 #front{font-size:clamp(44px,13vw,72px);line-height:1.5}
+#front.tl{font-family:inherit;direction:ltr;font-size:clamp(32px,9vw,46px);line-height:1.2;font-weight:700}
+#front .sub,#back .sub{display:block;font-family:"Noto Naskh Arabic","Geeza Pro",serif;direction:rtl;font-size:clamp(24px,7vw,32px);font-weight:500;line-height:1.6;opacity:.85;margin-top:10px}
 #front.en{font-family:inherit;direction:ltr;font-size:clamp(28px,8vw,40px);line-height:1.2;font-weight:700}
 #back{margin-top:18px;border-top:1px solid #ffffff40;padding-top:16px;width:100%}
 #back .tr{font-size:20px;font-style:italic;opacity:.9}
@@ -307,7 +309,7 @@ function show(){
   if(!cur){const cs=inLesson().filter(c=>prog[c.id]);const n=cs.length?Math.min(...cs.map(c=>p(c).due)):0;$('doneNext').textContent=n?'Next card is due in '+human(n)+'.':'Add some words to begin.';$('more').hidden=!inLesson().length;return}
   const d=$('dir').value;side=d==='mix'?(Math.random()<.5?'ae':'ea'):d;
   $('tag').textContent=cur.l.replace(/^Lesson /,'')+(prog[cur.id]?'':' · new');
-  const f=$('front');f.className=side==='ae'?'ar':'en';f.textContent=side==='ae'?cur.ar:cur.en;
+  const f=$('front');f.className=side==='ae'?'tl':'en';f.innerHTML=side==='ae'?`${esc(cur.tr||cur.ar)}${cur.tr?`<span class="sub">${esc(cur.ar)}</span>`:''}`:esc(cur.en);
   $('back').hidden=true;$('rate').hidden=true;$('hint').hidden=false;
   $('say').hidden=!(voice&&side==='ae');
 }
@@ -315,7 +317,7 @@ function flip(){
   if(!cur)return;flipped=!flipped;
   const b=$('back');
   if(flipped){
-    b.innerHTML=(side==='ae'?`<div class="en">${esc(cur.en)}</div><div class="tr">${esc(cur.tr)}</div>`:`<div class="big ar">${esc(cur.ar)}</div><div class="tr">${esc(cur.tr)}</div>`)+(cur.n?`<div class="note">${esc(cur.n)}</div>`:'');
+    b.innerHTML=(side==='ae'?`<div class="en">${esc(cur.en)}</div>`:`<div class="en" style="font-size:30px">${esc(cur.tr)}</div><span class="sub">${esc(cur.ar)}</span>`)+(cur.n?`<div class="note">${esc(cur.n)}</div>`:'');
     [0,1,2,3].forEach(r=>$('i'+r).textContent=human(next(cur,r).due));
     $('say').hidden=!voice;
   }
@@ -343,7 +345,7 @@ const dot=c=>{const b=p(c).box;return `<span class="lvl" style="background:${!pr
 function list(){
   const q=$('q').value.trim().toLowerCase();
   const cs=inLesson().filter(c=>!q||(c.ar+c.tr+c.en).toLowerCase().includes(q));
-  $('words').innerHTML=cs.map(c=>`<li><span>${dot(c)}<b>${esc(c.en)}</b></span><span class="ar">${esc(c.ar)}</span><span class="m">${esc(c.tr)} · ${esc(c.l)}</span></li>`).join('')||'<li class="small">No words found.</li>';
+  $('words').innerHTML=cs.map(c=>`<li><span>${dot(c)}<b>${esc(c.en)}</b></span><span class="ar">${esc(c.ar)}</span><span class="m"><b style="color:var(--ink)">${esc(c.tr)}</b> · ${esc(c.l)}</span></li>`).join('')||'<li class="small">No words found.</li>';
   $('mine').innerHTML=mine.map(c=>`<li><span><b>${esc(c.en)}</b></span><span class="ar">${esc(c.ar)}</span><span class="m">${esc(c.tr)} · ${esc(c.l)} · <button data-del="${esc(c.id)}" style="min-height:32px;font-size:13px">Remove</button></span></li>`).join('')||'<li class="small">Nothing added yet.</li>';
 }
 $('q').oninput=list;
