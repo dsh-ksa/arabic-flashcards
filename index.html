@@ -60,6 +60,14 @@ textarea{width:100%;min-height:180px;border-radius:12px;border:1px solid var(--l
 input{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:0 12px;font-size:16px;flex:1}
 .primary{background:var(--card);color:#fff;border-color:var(--card);font-weight:700}
 .small{font-size:13px;color:var(--mute)}
+.modes button{flex:1}.modes button[aria-pressed=true]{background:var(--card);color:#fff;border-color:var(--card)}
+.pq{font-size:26px;font-weight:700;line-height:1.2;margin:18px 0 6px}.pv{color:var(--card)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.opts button{font-size:18px;min-height:54px}.tiles{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+.opts button.ok{background:var(--good);color:#fff;border-color:var(--good)}.opts button.no{background:var(--bad);color:#fff;border-color:var(--bad)}
+.line{min-height:56px;border:2px dashed var(--line);border-radius:14px;padding:12px;font-size:22px;font-weight:700}
+.good{color:var(--good);font-weight:700;font-size:20px}.bad{color:var(--bad);font-weight:700;font-size:20px}
+#pFb .ar{font-size:22px;margin-inline-start:8px}#pFb .primary{margin-top:6px;width:100%}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){#card{transition:transform .15s}#card:active{transform:scale(.985)}}
 </style>
@@ -68,6 +76,7 @@ input{min-height:44px;border-radius:12px;border:1px solid var(--line);background
 <header><h1>Arabic flashcards</h1></header>
 <nav>
   <button id="tStudy" aria-pressed="true">Study</button>
+  <button id="tPractice" aria-pressed="false">Practice</button>
   <button id="tList" aria-pressed="false">Words</button>
   <button id="tAdd" aria-pressed="false">Add</button>
 </nav>
@@ -108,6 +117,16 @@ input{min-height:44px;border-radius:12px;border:1px solid var(--line);background
   <section id="vList" hidden>
     <div class="row"><input id="q" placeholder="Search Arabic or English" aria-label="Search"></div>
     <ul class="list" id="words"></ul>
+  </section>
+
+  <section id="vPractice" hidden>
+    <div class="row modes">
+      <button data-m="conj" aria-pressed="true">Verbs</button>
+      <button data-m="build" aria-pressed="false">Sentences</button>
+      <button data-m="listen" aria-pressed="false">Listen</button>
+    </div>
+    <p class="small">Lesson: <b id="pLesson"></b> (change it on the Study tab) · <span id="pScore"></span></p>
+    <div id="pBody"></div>
   </section>
 
   <section id="vAdd" hidden>
@@ -361,8 +380,70 @@ $('addBtn').onclick=async()=>{
   $('paste').value='';$('addMsg').textContent=add.length+' cards added to '+l+'.';lessons();list();show();
 };
 
-const tabs={tStudy:'vStudy',tList:'vList',tAdd:'vAdd'};
-for(const t in tabs)$(t).onclick=()=>{for(const u in tabs){$(u).setAttribute('aria-pressed',u===t);$(tabs[u]).hidden=u!==t}if(t!=='tStudy')list();else show()};
+/* ---- Practice: conjugation, sentence builder, listening ---- */
+const PR=['I','you (m)','you (f)','you (pl)','he','she','we','they'];
+const PRT=['ana','ent','enti','ento','howa','heya','ehna','hum'];
+const VERBS=[
+ {en:'drink',f:['ashrab','tashrab','tashrabeen','tashraboon','yshrab','tsherab','nshrab','yshraboon'],ar:['أشرب','تشرب','تشربين','تشربون','يشرب','تشرب','نشرب','يشربون']},
+ {en:'eat',f:['aakel','takul','takuleen','takloon','yakul','takul','nakul','yakloon'],ar:['آكل','تاكل','تاكلين','تاكلون','ياكل','تاكل','ناكل','ياكلون']},
+ {en:'go',f:['arooh','tarooh','tarooheen','taroohon','yrooh','trooh','narooh','yroohoon'],ar:['أروح','تروح','تروحين','تروحون','يروح','تروح','نروح','يروحون']},
+ {en:'prepare',f:['ajahez','tjahez','tejahezeen','tejahzon','yjahez','tjahez','nejahez','yjahzoon'],ar:['أجهّز','تجهّز','تجهّزين','تجهّزون','يجهّز','تجهّز','نجهّز','يجهّزون']},
+ {en:'want',f:['abi','tabi','tabeen','taboon'],ar:['أبي','تبي','تبين','تبون']},
+ {en:'like / love',f:['aheeb','taheeb','thbeen','teboon',null,null,null,'yahboon'],ar:['أحب','تحب','تحبين','تحبون',null,null,null,'يحبون']},
+ {en:'study',f:['adrus','tadrus','tadruseen','tadruson'],ar:['أدرس','تدرس','تدرسين','تدرسون']},
+ {en:'cook',f:['atbookh','tatbookh','tatbokheen','tatbokhon'],ar:['أطبخ','تطبخ','تطبخين','تطبخون']},
+ {en:'work',f:['ashtagel','tishtagel','tishtagleen','tashtaglon'],ar:['أشتغل','تشتغل','تشتغلين','تشتغلون']},
+];
+const rnd=a=>a[Math.random()*a.length|0];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let pm='conj',pq=null,pscore={ok:0,n:0};
+const pbox=()=>$('pBody');
+function pplay(id){if(!AUD.has(id))return;try{player.pause();player.src='audio/'+id+'.mp3';player.play().catch(()=>{})}catch(e){}}
+function pnext(){
+  const b=pbox();$('pScore').textContent=pscore.n?`${pscore.ok} of ${pscore.n} right`:'';
+  if(pm==='conj'){
+    const v=rnd(VERBS),idx=rnd(v.f.map((x,i)=>x?i:-1).filter(i=>i>=0));
+    const opts=shuf([...new Set([v.f[idx],...shuf(v.f.filter((x,i)=>x&&i!==idx&&x!==v.f[idx]))])].slice(0,4));
+    pq={ans:v.f[idx],ar:v.ar[idx],pre:PRT[idx]};
+    b.innerHTML=`<p class="pq">${esc(PR[idx])} <span class="pv">${esc(v.en)}</span></p><p class="small">Pick the right form: <b>${esc(PRT[idx])} …</b></p><div class="opts">${opts.map(o=>`<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div><div id="pFb"></div>`;
+  }else if(pm==='build'){
+    const cs=inLesson().filter(c=>c.tr&&c.tr.split(/\s+/).length>=3&&!/[…\/]/.test(c.tr));
+    if(!cs.length){b.innerHTML='<p class="small">No sentences in this lesson. Pick another lesson or All lessons.</p>';return}
+    const c=rnd(cs),words=c.tr.replace(/[?؟]/g,'').split(/\s+/);
+    pq={c,words,got:[]};
+    b.innerHTML=`<p class="pq">${esc(c.en)}</p><div id="pLine" class="line"></div><div class="opts tiles">${shuf(words.map((w,i)=>[w,i])).map(([w,i])=>`<button data-t="${i}">${esc(w)}</button>`).join('')}</div><div class="row"><button id="pUndo">Undo</button></div><div id="pFb"></div>`;
+  }else{
+    const cs=inLesson().filter(c=>AUD.has(c.id));
+    if(cs.length<4){b.innerHTML='<p class="small">Not enough cards with audio in this lesson.</p>';return}
+    const c=rnd(cs),opts=shuf([c,...shuf(cs.filter(x=>x.id!==c.id&&x.en!==c.en)).slice(0,3)]);
+    pq={c};
+    b.innerHTML=`<p class="pq">What does Fahad say?</p><div class="row"><button class="primary" id="pPlay">Play again ▸</button></div><div class="opts">${opts.map(o=>`<button data-o="${esc(o.id)}">${esc(o.en)}</button>`).join('')}</div><div id="pFb"></div>`;
+    pplay(c.id);
+  }
+}
+function pdone(ok,html){
+  pscore.n++;if(ok)pscore.ok++;
+  $('pFb').innerHTML=`<p class="${ok?'good':'bad'}">${ok?'Correct!':'Not quite.'}</p>${html}<button class="primary" id="pNext">Next ▸</button>`;
+  $('pScore').textContent=`${pscore.ok} of ${pscore.n} right`;
+  pbox().querySelectorAll('.opts button').forEach(x=>x.disabled=true);
+}
+$('vPractice').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='pNext')return pnext();
+  if(t.id==='pPlay')return pplay(pq.c.id);
+  if(t.dataset.m){pm=t.dataset.m;pbox().parentElement.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===t));return pnext()}
+  if(!pq||t.disabled)return;
+  if(pm==='conj'&&t.dataset.o!=null){const ok=t.dataset.o===pq.ans;t.classList.add(ok?'ok':'no');pdone(ok,`<p><b>${esc(pq.pre)} ${esc(pq.ans)}</b> <span class="ar">${esc(pq.ar)}</span></p>`)}
+  if(pm==='listen'&&t.dataset.o!=null){const ok=t.dataset.o===pq.c.id;t.classList.add(ok?'ok':'no');pdone(ok,`<p><b>${esc(pq.c.tr)}</b> = ${esc(pq.c.en)} <span class="ar">${esc(pq.c.ar)}</span></p>`)}
+  if(pm==='build'){
+    if(t.id==='pUndo'){const i=pq.got.pop();if(i!=null)pbox().querySelector(`[data-t="${i}"]`).hidden=false}
+    else if(t.dataset.t!=null){pq.got.push(+t.dataset.t);t.hidden=true}
+    $('pLine').textContent=pq.got.map(i=>pq.words[i]).join(' ');
+    if(pq.got.length===pq.words.length){const said=pq.got.map(i=>pq.words[i]).join(' ');const ok=said===pq.words.join(' ');pdone(ok,`<p><b>${esc(pq.c.tr)}</b> <span class="ar">${esc(pq.c.ar)}</span></p>`);$('pUndo').disabled=true;if(ok)pplay(pq.c.id)}
+  }
+});
+const tabs={tStudy:'vStudy',tPractice:'vPractice',tList:'vList',tAdd:'vAdd'};
+for(const t in tabs)$(t).onclick=()=>{for(const u in tabs){$(u).setAttribute('aria-pressed',u===t);$(tabs[u]).hidden=u!==t}if(t==='tPractice'){$('pLesson').textContent=$('lesson').value||'All lessons';pnext()}else if(t!=='tStudy')list();else show()};
 
 lessons();show();list();
 
