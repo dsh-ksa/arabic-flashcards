@@ -124,6 +124,7 @@ input{min-height:44px;border-radius:12px;border:1px solid var(--line);background
   </section>
 </main>
 
+<script id="audioIds" type="application/json">["p1-10", "p1-11", "p1-12", "p1-13", "p1-14", "p1-15", "p1-16", "p1-17", "p1-18", "p1-2", "p1-3", "p1-4", "p1-5", "p1-6", "p1-7", "p1-8", "p1-9", "p2-1", "p2-10", "p2-11", "p2-2", "p2-3", "p2-4", "p2-5", "p2-6", "p2-7", "p2-8", "p2-9", "p3-1", "p3-10", "p3-11", "p3-12", "p3-13", "p3-2", "p3-3", "p3-4", "p3-5", "p3-6", "p3-7", "p3-8", "p3-9", "p4-1", "p4-10", "p4-11", "p4-12", "p4-13", "p4-14", "p4-15", "p4-16", "p4-17", "p4-18", "p4-2", "p4-3", "p4-4", "p4-5", "p4-6", "p4-7", "p4-8", "p4-9", "p5-1", "p5-10", "p5-11", "p5-12", "p5-13", "p5-14", "p5-15", "p5-16", "p5-17", "p5-18", "p5-2", "p5-3", "p5-4", "p5-5", "p5-6", "p5-7", "p5-8", "p5-9", "p6-1", "p6-2", "p6-3"]</script>
 <script id="deck" type="application/json">
 [
 {"id": "p1-1", "l": "Lesson 1 · Greetings & introductions", "ar": "هلا والله", "tr": "hala wallah", "en": "hello (warm)"},
@@ -311,7 +312,7 @@ function show(){
   $('tag').textContent=cur.l.replace(/^Lesson /,'')+(prog[cur.id]?'':' · new');
   const f=$('front');f.className=side==='ae'?'tl':'en';f.innerHTML=side==='ae'?`${esc(cur.tr||cur.ar)}${cur.tr?`<span class="sub">${esc(cur.ar)}</span>`:''}`:esc(cur.en);
   $('back').hidden=true;$('rate').hidden=true;$('hint').hidden=false;
-  $('say').hidden=!(voice&&side==='ae');
+  $('say').hidden=!(canSay()&&side==='ae');
 }
 function flip(){
   if(!cur)return;flipped=!flipped;
@@ -319,7 +320,7 @@ function flip(){
   if(flipped){
     b.innerHTML=(side==='ae'?`<div class="en">${esc(cur.en)}</div>`:`<div class="en" style="font-size:30px">${esc(cur.tr)}</div><span class="sub">${esc(cur.ar)}</span>`)+(cur.n?`<div class="note">${esc(cur.n)}</div>`:'');
     [0,1,2,3].forEach(r=>$('i'+r).textContent=human(next(cur,r).due));
-    $('say').hidden=!voice;
+    $('say').hidden=!canSay();
   }
   b.hidden=!flipped;$('rate').hidden=!flipped;$('hint').hidden=flipped;
 }
@@ -337,9 +338,10 @@ $('dir').onchange=show;
 $('more').onclick=()=>{extra=true;show()};
 
 let voice=null;
-function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang)),sc=v=>(/ar[-_]SA/i.test(v.lang)?4:0)+(/premium|enhanced/i.test(v.name+v.voiceURI)?2:0);voice=vs.sort((a,b)=>sc(b)-sc(a))[0]||null}catch(e){voice=null}if(cur&&!flipped)$('say').hidden=!(voice&&side==='ae')}
+const AUD=new Set(JSON.parse($('audioIds').textContent)),player=new Audio(),canSay=()=>!!cur&&(AUD.has(cur.id)||!!voice);
+function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang)),sc=v=>(/ar[-_]SA/i.test(v.lang)?4:0)+(/premium|enhanced/i.test(v.name+v.voiceURI)?2:0);voice=vs.sort((a,b)=>sc(b)-sc(a))[0]||null}catch(e){voice=null}if(cur&&!flipped)$('say').hidden=!(canSay()&&side==='ae')}
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
-$('say').onclick=e=>{e.stopPropagation();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(cur.ar);u.voice=voice;u.lang=voice.lang;u.rate=.8;speechSynthesis.speak(u)}catch(err){}};
+$('say').onclick=e=>{e.stopPropagation();if(AUD.has(cur.id)){try{player.pause();player.src='audio/'+cur.id+'.mp3';player.play().catch(()=>{})}catch(err){}return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(cur.ar);u.voice=voice;u.lang=voice.lang;u.rate=.8;speechSynthesis.speak(u)}catch(err){}};
 
 const dot=c=>{const b=p(c).box;return `<span class="lvl" style="background:${!prog[c.id]?'var(--line)':b>=3?'var(--good)':b>=1?'var(--hard)':'var(--bad)'}"></span>`};
 function list(){
