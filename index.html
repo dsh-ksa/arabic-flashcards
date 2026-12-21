@@ -536,17 +536,17 @@ function listen(){
   if(!SR)return;
   try{rec&&rec.abort()}catch(e){}
   try{player.pause()}catch(e){}
-  rec=new SR();rec.lang='ar-SA';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=5;
+  rec=new SR();rec.lang='ar-SA';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=5;
   $('cMic').textContent='Listening… tap when done';$('cMic').classList.add('on');
-  let alts=[],judged=false,err='';
-  const finish=()=>{if(judged)return;judged=true;try{rec.stop()}catch(e){}
+  let alts=[],judged=false,err='',tm=setTimeout(()=>{try{rec.stop()}catch(e){}},9000);
+  const finish=()=>{if(judged)return;judged=true;clearTimeout(tm);try{rec.stop()}catch(e){}
     $('cMic').textContent='🎤 Tap and speak';$('cMic').classList.remove('on');
     if(alts.length){let best=alts[0],bs=-1;for(const a of alts){const s=score(a,false).sc;if(s>bs){bs=s;best=a}}judge(best,false)}
     else{$('cTyped').hidden=false;$('cFb').innerHTML=`<p class="small">${err==='not-allowed'||err==='service-not-allowed'?'The microphone or speech recognition is blocked. Check Settings › Siri › Siri & Dictation is on, then try again in Safari. Or type it below.':'Nothing heard. Wait a moment after tapping, then speak. You can also type it below.'}</p>`}};
   rec.onresult=e=>{alts=[];for(let i=0;i<e.results.length;i++){for(const r of e.results[i])if(r.transcript.trim())alts.push(r.transcript)}
     const joined=[...e.results].map(r=>r[0].transcript).join(' ').trim();if(joined)alts.unshift(joined);
     $('cFb').innerHTML=`<p class="small">Hearing: <span class="ar">${esc(joined)}</span></p>`;
-    if(e.results[e.results.length-1].isFinal)finish()};
+    clearTimeout(tm);tm=setTimeout(()=>{try{rec.stop()}catch(e){}},1800)};
   rec.onerror=e=>{err=e.error};
   rec.onend=finish;
   try{rec.start()}catch(e){err='start';finish()}
