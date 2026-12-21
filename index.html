@@ -75,7 +75,7 @@ input{min-height:44px;border-radius:12px;border:1px solid var(--line);background
 .tr2{font-size:21px;font-weight:700}.replay{min-height:36px;margin-top:6px;color:#fff;border-color:#ffffff66;font-size:14px}
 .bub.fahad .primary{background:#fff;color:var(--card);margin-top:8px}
 .hit{color:var(--good)}.miss{color:var(--bad);text-decoration:underline dotted}
-#cMic{flex:1}#cMic.on{background:var(--bad);border-color:var(--bad)}
+#cMic,#cHear,#cRec{flex:1}#cRec.on{background:var(--bad);color:#fff;border-color:var(--bad)}#cMic.on{background:var(--bad);border-color:var(--bad)}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){#card{transition:transform .15s}#card:active{transform:scale(.985)}}
 </style>
@@ -148,6 +148,7 @@ input{min-height:44px;border-radius:12px;border:1px solid var(--line);background
     <div id="cYou" hidden>
       <p class="small">Your turn: <b id="cHint"></b></p>
       <div class="row"><button class="primary" id="cMic">🎤 Tap and speak</button><button id="cShow">Show answer</button></div>
+      <div class="row" style="margin-top:8px"><button id="cHear">Hear the answer ▸</button><button id="cRec">🎙 Record &amp; compare</button></div>
       <div class="row" id="cTyped" hidden style="margin-top:8px"><input id="cText" placeholder="Type it, e.g. ana abi qahwa" aria-label="Type your answer"><button id="cSend">Check</button></div>
       <div id="cFb"></div>
     </div>
@@ -469,18 +470,18 @@ $('vPractice').addEventListener('click',e=>{
 /* ---- Chat with Fahad ---- */
 const OBJ=[['p4-6','دجاج','dajaj','chicken',1],['p4-7','لحم','lahm','meat',1],['p4-8','خبز','khubz','bread',1],['p4-9','رز','ruz','rice',1],['p4-10','فواكه','fawakeh','fruit',1],['p3-11','شاي','shay','tea',0],['p3-12','قهوة','qahwa','coffee',0],['p3-13','حليب','haleeb','milk',0]];
 const QV=[ // question clip (you m / you pl), answer forms for I / we, English
- {v:'want',m:'p4-2',pl:null,a:['أبي','abi'],en:'want',food:0},
- {v:'eat',m:'p4-12',pl:'p4-14',a:['آكل','aakel'],we:['ناكل','nakul'],en:'eat',food:1},
- {v:'like',m:'p4-16',pl:'p4-18',a:['أحب','aheeb'],en:'like',food:0}];
+ {v:'want',m:'p4-2',pl:null,me:'p4-1',a:['أبي','abi'],en:'want',food:0},
+ {v:'eat',m:'p4-12',pl:'p4-14',me:'p4-11',a:['آكل','aakel'],we:['ناكل','nakul'],en:'eat',food:1},
+ {v:'like',m:'p4-16',pl:'p4-18',me:'p4-15',a:['أحب','aheeb'],en:'like',food:0}];
 const ANA=['أنا','ana'],EHNA=['إحنا','ehna'],KY=[['كل','kul'],['يوم','youm']];
 const FIXED={
- greet:{c:['p1-2'],tr:'ahleen!',en:'Hi!',hint:'Greet him back',alts:[[['هلا','hala'],['فيك','feek']],[['أهلين','ahleen']],[['هلا','hala'],['والله','wallah']],[['أهلا','ahlan'],['وسهلا','wa sahlan']]]},
- howru:{c:['p1-5'],tr:'keef halak?',en:'How are you?',hint:'Say you are fine',alts:[[['بخير','bkheer']],[['تمام','tamaam']],[['الحمد','alhamdu'],['لله','lillah']],[['زين','zain']],[['كويس','kwayyis']],[['طيب','tayyib']],[['ماشي','mashi'],['الحال','al-haal']]]},
- name:{c:['p1-14'],tr:'eish ismak?',en:'What is your name?',hint:'Tell him your name (ismi …)',s:'ismi …',alts:[[['اسمي','ismi']]]},
- from:{c:['p2-1'],tr:'min wein ent?',en:'Where are you from?',hint:'Say where you are from (ana min …)',s:'ana min roosia',alts:[[['أنا','ana'],['من','min']]]},
- live:{c:['p2-5'],tr:'wein aaysh?',en:'Where do you live?',hint:'Say where you live (aaysh fi …)',s:'aaysh fi al-dmaam',alts:[[['عايش','aaysh'],['في','fi']],[['ساكن','sakin'],['في','fi']]]},
- work:{c:['p2-9'],tr:'wein tishtagel?',en:'Where do you work?',hint:'Say where you work (ana ashtagel …)',s:'ana ashtagel min al-beet',alts:[[['أنا','ana'],['أشتغل','ashtagel']]]},
- age:{c:['p1-17'],tr:'kam umrak?',en:'How old are you?',hint:'Say your age (umri …)',s:'umri ashreen',alts:[[['عمري','umri']]]}};
+ greet:{c:['p1-2'],tr:'ahleen!',en:'Hi!',hint:'Greet him back',ac:['p1-4'],alts:[[['هلا','hala'],['فيك','feek']],[['أهلين','ahleen']],[['هلا','hala'],['والله','wallah']],[['أهلا','ahlan'],['وسهلا','wa sahlan']]]},
+ howru:{c:['p1-5'],tr:'keef halak?',en:'How are you?',hint:'Say you are fine',ac:['p1-7'],alts:[[['بخير','bkheer']],[['تمام','tamaam']],[['الحمد','alhamdu'],['لله','lillah']],[['زين','zain']],[['كويس','kwayyis']],[['طيب','tayyib']],[['ماشي','mashi'],['الحال','al-haal']]]},
+ name:{c:['p1-14'],tr:'eish ismak?',en:'What is your name?',hint:'Tell him your name (ismi …)',ac:['p1-16'],s:'ismi …',alts:[[['اسمي','ismi']]]},
+ from:{c:['p2-1'],tr:'min wein ent?',en:'Where are you from?',hint:'Say where you are from (ana min …)',ac:['p2-3'],s:'ana min roosia',alts:[[['أنا','ana'],['من','min']]]},
+ live:{c:['p2-5'],tr:'wein aaysh?',en:'Where do you live?',hint:'Say where you live (aaysh fi …)',ac:['p2-7'],s:'aaysh fi al-dmaam',alts:[[['عايش','aaysh'],['في','fi']],[['ساكن','sakin'],['في','fi']]]},
+ work:{c:['p2-9'],tr:'wein tishtagel?',en:'Where do you work?',hint:'Say where you work (ana ashtagel …)',ac:['p6-16'],s:'ana ashtagel min al-beet',alts:[[['أنا','ana'],['أشتغل','ashtagel']]]},
+ age:{c:['p1-17'],tr:'kam umrak?',en:'How old are you?',hint:'Say your age (umri …)',ac:['p1-18'],s:'umri ashreen',alts:[[['عمري','umri']]]}};
 function genTurn(){
   const q=rnd(QV),pl=!!(q.pl&&q.we)&&Math.random()<.4,objs=OBJ.filter(o=>q.food?o[4]:1),o=rnd(objs);
   const ky=q.v!=='want'&&Math.random()<.4;
@@ -490,7 +491,8 @@ function genTurn(){
   const ans=(pl?[EHNA,q.we]:[ANA,q.a]).concat([[ao[1],ao[2]]]).concat(ky?KY:[]);
   const who=pl?'you all':'you',en=`Do ${who} ${q.en} ${o[3]}${ky?' every day':''}?`;
   const hint=`Answer that ${pl?'you all (we)':'you'} ${q.en} ${twist?twist[3]+' instead':'it'}${ky?' every day':''}`;
-  return {c,tr:qtr+' '+o[2]+(ky?' kul youm':'')+'?',en,hint,alts:[ans],gen:1};
+  const ac=pl?null:[q.me,ao[0]].concat(ky?['p5-15']:[]);
+  return {c,ac,tr:qtr+' '+o[2]+(ky?' kul youm':'')+'?',en,hint,alts:[ans],gen:1};
 }
 const norm=s=>String(s).replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\u0621-\u064Aa-z0-9\s]/gi,' ').toLowerCase().split(/\s+/).filter(Boolean);
 const lat=s=>String(s).toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(Boolean);
@@ -523,14 +525,28 @@ function nextTurn(){
   $('cHint').textContent=turn.hint;$('cFb').innerHTML='';$('cYou').hidden=false;$('cText').value='';
   $('cMic').hidden=!SR;$('cTyped').hidden=!!SR&&!micFailed;
 }
-let micFailed=false,lastOk=false;
+let micFailed=false,lastOk=false,mr=null,myRec=null;
+async function recToggle(b){
+  if(mr&&mr.state==='recording'){mr.stop();return}
+  try{
+    try{player.pause()}catch(e){}
+    const st=await navigator.mediaDevices.getUserMedia({audio:true});
+    const ch=[];mr=new MediaRecorder(st);
+    mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
+    mr.onstop=()=>{st.getTracks().forEach(x=>x.stop());b.textContent='🎙 Record & compare';b.classList.remove('on');
+      if(myRec)URL.revokeObjectURL(myRec);myRec=URL.createObjectURL(new Blob(ch,{type:mr.mimeType||'audio/mp4'}));
+      const a=new Audio(myRec);a.onended=()=>setTimeout(()=>turn.ac&&playSeq(turn.ac),400);a.play().catch(()=>{});
+      $('cFb').innerHTML=`<p class="small">Playing you, then Fahad.</p><div class="row"><button id="cMineAgain">Hear me again</button><button id="cCount2">Sounds right, count it</button><button class="primary" id="cNext">Next ▸</button></div>`};
+    mr.start();b.textContent='■ Stop recording';b.classList.add('on');
+  }catch(e){$('cFb').innerHTML='<p class="small">The microphone is not available here. Allow it in Settings, or use the GitHub Pages app.</p>'}
+}
 function judge(text,isLat){
   const b=score(text,isLat),ok=b.sc>=.6;
   const words=b.alt.map(([a,t],i)=>`<span class="${b.m[i]?'hit':'miss'}">${esc(t)}</span>`).join(' ');
   bubble('you',`<div class="tr2">${words}</div><div class="small">${isLat?'You typed':'Heard'}: <span class="${isLat?'':'ar'}">${esc(text)}</span></div>`);
   if(ok)cok++;lastOk=ok;
   const sample=turn.s||turn.alts[0].map(x=>x[1]).join(' ');
-  $('cFb').innerHTML=`<p class="${ok?'good':'bad'}">${ok?'Good!':'Not quite. Green words were heard, red ones were missing.'}</p>${ok?'':`<p class="small">Try: <b>${esc(sample)}</b></p>`}<div class="row"><button id="cRetry">Try again</button><button class="primary" id="cNext">Next ▸</button></div>`;
+  $('cFb').innerHTML=`<p class="${ok?'good':'bad'}">${ok?'Good!':'Not quite. Green words were heard, red ones were missing.'}</p>${ok?'':`<p class="small">Try: <b>${esc(sample)}</b></p>`}<div class="row"><button id="cRetry">Try again</button>${ok?'':'<button id="cCount">I said it right</button>'}<button class="primary" id="cNext">Next ▸</button></div>`;
 }
 function listen(){
   if(!SR)return;
@@ -558,6 +574,11 @@ $('vChat').addEventListener('click',e=>{
   if(t.id==='cMic'){if(t.classList.contains('on')){try{rec.stop()}catch(err){}}else{$('cFb').innerHTML='';listen()}return}
   if(t.id==='cRetry'){$('cFb').innerHTML='';const l=$('cLog').lastElementChild;if(l&&l.classList.contains('you'))l.remove();if(lastOk)cok--;lastOk=false;return}
   if(t.id==='cNext')return nextTurn();
+  if(t.id==='cCount'){cok++;lastOk=true;t.remove();const l=$('cLog').lastElementChild;if(l)l.querySelectorAll('.miss').forEach(x=>x.className='hit');$('cFb').querySelector('.bad')&&($('cFb').querySelector('.bad').outerHTML='<p class="good">Counted as right.</p>');return}
+  if(t.id==='cHear'){if(turn.ac)playSeq(turn.ac);else{$('cFb').innerHTML=`<p class="small">No recording of this answer yet. It's <b>${esc(turn.s||turn.alts[0].map(x=>x[1]).join(' '))}</b>.</p>`}return}
+  if(t.id==='cRec')return recToggle(t);
+  if(t.id==='cMineAgain'){const a=new Audio(myRec);a.onended=()=>setTimeout(()=>turn.ac&&playSeq(turn.ac),400);a.play().catch(()=>{});return}
+  if(t.id==='cCount2'){cok++;$('cFb').innerHTML='<p class="good">Counted as right.</p><div class="row"><button class="primary" id="cNext">Next ▸</button></div>';return}
   if(t.id==='cSend'){const v=$('cText').value.trim();if(v)judge(v,!/[\u0600-\u06FF]/.test(v)?true:false);return}
   if(t.id==='cShow'){$('cFb').innerHTML=`<p class="small">Answer: <b>${esc(turn.s||turn.alts[0].map(x=>x[1]).join(' '))}</b> <span class="ar">${esc(turn.alts[0].map(x=>x[0]).join(' '))}</span></p><div class="row"><button class="primary" id="cNext">Next ▸</button></div>`}
 });
