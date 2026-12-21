@@ -535,13 +535,21 @@ function judge(text,isLat){
 function listen(){
   if(!SR)return;
   try{rec&&rec.abort()}catch(e){}
-  rec=new SR();rec.lang='ar-SA';rec.interimResults=false;rec.maxAlternatives=5;
-  $('cMic').textContent='Listening… tap to stop';$('cMic').classList.add('on');
-  let got=false;
-  rec.onresult=e=>{got=true;const alts=[...e.results[0]].map(r=>r.transcript);let best=alts[0];let bs=-1;for(const a of alts){const s=score(a,false).sc;if(s>bs){bs=s;best=a}}judge(best,false)};
-  rec.onerror=e=>{micFailed=true;$('cTyped').hidden=false;$('cFb').innerHTML=`<p class="small">${e.error==='not-allowed'||e.error==='service-not-allowed'?'The microphone is blocked here. Type what you said in transliteration below.':'I couldn\'t hear that. Try again, or type it below.'}</p>`};
-  rec.onend=()=>{$('cMic').textContent='🎤 Tap and speak';$('cMic').classList.remove('on');if(!got&&!$('cFb').innerHTML)$('cFb').innerHTML='<p class="small">Nothing heard. Tap the mic and speak a bit louder.</p>'};
-  try{rec.start()}catch(e){micFailed=true;$('cTyped').hidden=false}
+  try{player.pause()}catch(e){}
+  rec=new SR();rec.lang='ar-SA';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=5;
+  $('cMic').textContent='Listening… tap when done';$('cMic').classList.add('on');
+  let alts=[],judged=false,err='';
+  const finish=()=>{if(judged)return;judged=true;try{rec.stop()}catch(e){}
+    $('cMic').textContent='🎤 Tap and speak';$('cMic').classList.remove('on');
+    if(alts.length){let best=alts[0],bs=-1;for(const a of alts){const s=score(a,false).sc;if(s>bs){bs=s;best=a}}judge(best,false)}
+    else{$('cTyped').hidden=false;$('cFb').innerHTML=`<p class="small">${err==='not-allowed'||err==='service-not-allowed'?'The microphone or speech recognition is blocked. Check Settings › Siri › Siri & Dictation is on, then try again in Safari. Or type it below.':'Nothing heard. Wait a moment after tapping, then speak. You can also type it below.'}</p>`}};
+  rec.onresult=e=>{alts=[];for(let i=0;i<e.results.length;i++){for(const r of e.results[i])if(r.transcript.trim())alts.push(r.transcript)}
+    const joined=[...e.results].map(r=>r[0].transcript).join(' ').trim();if(joined)alts.unshift(joined);
+    $('cFb').innerHTML=`<p class="small">Hearing: <span class="ar">${esc(joined)}</span></p>`;
+    if(e.results[e.results.length-1].isFinal)finish()};
+  rec.onerror=e=>{err=e.error};
+  rec.onend=finish;
+  try{rec.start()}catch(e){err='start';finish()}
 }
 $('vChat').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
