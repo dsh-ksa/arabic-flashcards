@@ -497,7 +497,7 @@ function genTurn(){
 const norm=s=>String(s).replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\u0621-\u064Aa-z0-9\s]/gi,' ').toLowerCase().split(/\s+/).filter(Boolean);
 const lat=s=>String(s).toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(Boolean);
 function ed(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
-const near=(w,list)=>list.some(h=>h===w||(w.length>3&&ed(w,h)<=1)||(h.length>3&&(h.endsWith(w)||w.endsWith(h))&&Math.abs(h.length-w.length)<=2));
+const near=(w,list)=>list.some(h=>h===w||(w.length>(turn&&turn.gen?3:2)&&ed(w,h)<=1)||(w.length>=6&&ed(w,h)<=2)||(h.length>3&&(h.endsWith(w)||w.endsWith(h))&&Math.abs(h.length-w.length)<=2));
 function score(heard,isLat){
   let best=null;
   for(const alt of turn.alts){
@@ -542,11 +542,11 @@ async function recToggle(b){
 }
 function judge(text,isLat){
   const b=score(text,isLat),ok=b.sc>=.6;
-  const words=b.alt.map(([a,t],i)=>`<span class="${b.m[i]?'hit':'miss'}">${esc(t)}</span>`).join(' ');
+  const words=b.sc>0||turn.alts.length===1?b.alt.map(([a,t],i)=>`<span class="${b.m[i]?'hit':'miss'}">${esc(t)}</span>`).join(' '):'<span class="miss">no match</span>';
   bubble('you',`<div class="tr2">${words}</div><div class="small">${isLat?'You typed':'Heard'}: <span class="${isLat?'':'ar'}">${esc(text)}</span></div>`);
   if(ok)cok++;lastOk=ok;
-  const sample=turn.s||turn.alts[0].map(x=>x[1]).join(' ');
-  $('cFb').innerHTML=`<p class="${ok?'good':'bad'}">${ok?'Good!':'Not quite. Green words were heard, red ones were missing.'}</p>${ok?'':`<p class="small">Try: <b>${esc(sample)}</b></p>`}<div class="row"><button id="cRetry">Try again</button>${ok?'':'<button id="cCount">I said it right</button>'}<button class="primary" id="cNext">Next ▸</button></div>`;
+  const sample=turn.alts.length>1?turn.alts.map(a=>a.map(x=>x[1]).join(' ')).join(', '):(turn.s||turn.alts[0].map(x=>x[1]).join(' '));
+  $('cFb').innerHTML=`<p class="${ok?'good':'bad'}">${ok?'Good!':'Not quite. Green words were heard, red ones were missing.'}</p>${ok?'':`<p class="small">${turn.alts.length>1?'Any of these works':'Try'}: <b>${esc(sample)}</b></p>`}<div class="row"><button id="cRetry">Try again</button>${ok?'':'<button id="cCount">I said it right</button>'}<button class="primary" id="cNext">Next ▸</button></div>`;
 }
 function listen(){
   if(!SR)return;
