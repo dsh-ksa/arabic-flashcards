@@ -181,10 +181,14 @@ add("9 · Clothes & looking for things",
 ("أحيانًا","ahyanan","sometimes"),
 )
 deck=[]
+import os;exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'tr_new.py')).read())
 for i,(l,rows) in enumerate(L.items(),1):
   for j,r in enumerate(rows,1):
     c={"id":f"p{i}-{j}","l":"Lesson "+l,"ar":r[0],"tr":r[1],"en":r[2]}
     if len(r)>3:c["n"]=r[3]
+    if c["id"] in NEW and NEW[c["id"]]!=r[1]:
+      c["n"]=(c.get("n","")+" · " if c.get("n") else "")+"Old spelling: "+r[1]
+      c["tr"]=NEW[c["id"]]
     deck.append(c)
 out="[\n"+",\n".join(json.dumps(c,ensure_ascii=False) for c in deck)+"\n]"
 import sys,re
